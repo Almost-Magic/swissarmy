@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Swiss Army Knife — CK Text Tools</title>
+<style>
+:root { --bg: #0A0E14; --surface: #131820; --border: #1E2530; --text: #E0E0E0; --muted: #8A9BB5; --accent: #C9944A; --accent2: #A67B3D; --green: #4CAF50; --red: #E53935; }
+.light { --bg: #F5F5F5; --surface: #FFFFFF; --border: #E0E0E0; --text: #1A1A2E; --muted: #666; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+.header { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; border-bottom: 1px solid var(--border); }
+.header h1 { font-size: 20px; font-weight: 600; }
+.header h1 span { color: var(--accent); }
+.theme-btn { background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.container { max-width: 1100px; margin: 0 auto; padding: 20px 24px; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+@media (max-width: 768px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+.tool-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; cursor: pointer; transition: border-color 0.2s; }
+.tool-card:hover { border-color: var(--accent); }
+.tool-card.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+.tool-card .name { font-size: 14px; font-weight: 600; }
+.tool-card .desc { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.workspace { display: none; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; }
+.workspace.active { display: block; }
+.workspace h2 { font-size: 16px; margin-bottom: 12px; }
+.workspace textarea { width: 100%; min-height: 120px; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 12px; border-radius: 6px; font-size: 13px; font-family: 'JetBrains Mono', monospace; resize: vertical; }
+.btn { background: var(--accent); color: #fff; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; margin-top: 10px; }
+.btn:hover { background: var(--accent2); }
+.result { margin-top: 16px; padding: 16px; background: var(--bg); border-radius: 6px; font-size: 13px; white-space: pre-wrap; max-height: 400px; overflow-y: auto; }
+.result-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
+.result-item { padding: 10px; background: var(--bg); border-radius: 6px; }
+.result-item .r-label { font-size: 11px; color: var(--muted); }
+.result-item .r-value { font-size: 18px; font-weight: 700; color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1><span>Swiss Army</span> Knife</h1>
+  <button class="theme-btn" onclick="toggleTheme()">Light / Dark</button>
+</div>
+<div class="container">
+  <div class="grid" id="toolGrid"></div>
+  <div class="workspace" id="workspace">
+    <h2 id="wsTitle"></h2>
+    <textarea id="wsInput" placeholder="Paste your text here..."></textarea>
+    <button class="btn" onclick="runTool()">Analyse</button>
+    <div class="result" id="wsResult" style="display:none"></div>
+  </div>
+</div>
+<script>
+const API = '/swissarmy/api';
+let tools = [];
+let activeTool = null;
+
+function toggleTheme() {
+  document.body.classList.toggle('light');
+  localStorage.setItem('sak-theme', document.body.classList.contains('light') ? 'light' : 'dark');
+}
+if (localStorage.getItem('sak-theme') === 'light') document.body.classList.add('light');
+
+async function loadTools() {
+  const r = await fetch(API + '/tools');
+  const d = await r.json();
+  tools = d.tools;
+  const grid = document.getElementById('toolGrid');
+  grid.innerHTML = tools.map(t => `
+    <div class="tool-card" id="tc-${t.id}" onclick="selectTool(${t.id})">
+      <div class="name">${t.name}</div>
+      <div class="desc">${t.description}</div>
+    </div>
+  `).join('');
+}
+
+function selectTool(id) {
+  activeTool = tools.find(t => t.id === id);
+  document.querySelectorAll('.tool-card').forEach(c => c.classList.remove('active'));
+  document.getElementById('tc-' + id).classList.add('active');
+  document.getElementById('workspace').classList.add('active');
+  document.getElementById('wsTitle').textContent = activeTool.name;
+  document.getElementById('wsResult').style.display = 'none';
+}
+
+async function runTool() {
+  if (!activeTool) return;
+  const text = document.getElementById('wsInput').value;
+  if (!text.trim()) return alert('Paste some text first');
+  const r = await fetch(API + activeTool.endpoint.replace('/api', ''), {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ text })
+  });
+  const d = await r.json();
+  const el = document.getElementById('wsResult');
+  el.style.display = 'block';
+  el.innerHTML = formatResult(d);
+}
+
+function formatResult(d) {
+  let html = '<div class="result-grid">';
+  for (const [k, v] of Object.entries(d)) {
+    if (typeof v === 'object' && !Array.isArray(v)) {
+      html += `<div class="result-item" style="grid-column:span 2"><div class="r-label">${k}</div><pre style="font-size:12px;color:var(--text);margin-top:4px">${JSON.stringify(v, null, 2)}</pre></div>`;
+    } else if (Array.isArray(v)) {
+      html += `<div class="result-item" style="grid-column:span 2"><div class="r-label">${k} (${v.length})</div><pre style="font-size:12px;color:var(--text);margin-top:4px">${JSON.stringify(v, null, 2)}</pre></div>`;
+    } else {
+      html += `<div class="result-item"><div class="r-label">${k}</div><div class="r-value">${v}</div></div>`;
+    }
+  }
+  html += '</div>';
+  return html;
+}
+
+loadTools();
+</script>
+</body>
+</html>
