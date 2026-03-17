@@ -453,6 +453,49 @@ async def oxford_comma(request: Request):
     }
 
 
+# ─── ELAINE Summary ───
+
+@app.get("/swissarmy/api/elaine/summary")
+@app.get("/api/elaine/summary")
+async def elaine_summary():
+    """Summary for ELAINE morning briefing."""
+    db = SessionLocal()
+    try:
+        rows = db.execute(text("""
+            SELECT tool_name, COUNT(*) as uses
+            FROM tool_usage
+            WHERE used_at > NOW() - INTERVAL '7 days'
+            GROUP BY tool_name
+            ORDER BY uses DESC LIMIT 3
+        """)).fetchall()
+    finally:
+        db.close()
+    top = [r[0] for r in rows]
+    return {
+        "app": "Swiss Army Knife",
+        "type": "text_tools",
+        "top_tools_this_week": top,
+        "most_used": top[0] if top else "none",
+        "summary": (
+            f"Swiss Army Knife: {top[0]} used most this week."
+            if top else "Swiss Army Knife: no usage this week."
+        ),
+    }
+
+
+# ─── NGINX Subpath Routes ───
+
+@app.get("/swissarmy/health")
+@app.get("/swissarmy/api/health")
+async def swissarmy_health():
+    return await health()
+
+
+@app.get("/swissarmy/", response_class=HTMLResponse)
+async def swissarmy_dashboard():
+    return await dashboard()
+
+
 # ─── Stats ───
 
 @app.get("/api/stats")

@@ -199,6 +199,18 @@ class TestSecurity:
         assert r.status_code in (200, 422, 500)
 
 
+# --- ELAINE (1) ---
+
+class TestElaine:
+    def test_elaine_summary(self):
+        r = httpx.get(f"{BASE_URL}/api/elaine/summary")
+        assert r.status_code == 200
+        d = r.json()
+        assert d["app"] == "Swiss Army Knife"
+        assert "top_tools_this_week" in d
+        assert "summary" in d
+
+
 # --- Dashboard (1) ---
 
 class TestDashboard:
