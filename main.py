@@ -486,7 +486,7 @@ async def oxford_comma(request: Request):
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# UTILITY TOOLS 1-13 + LLM ROUTER (Patents #1-23)
+# UTILITY TOOLS 1-13 + LLM ROUTER
 # ══════════════════════════════════════════════════════════════════════════════
 
 UPLOAD_DIR = Path(tempfile.gettempdir()) / "swissarmy_uploads"
@@ -503,7 +503,7 @@ async def get_upload(request: Request) -> tuple:
     return content, upload.filename
 
 
-# ─── TOOL U1: PDF Master (Patents #1, 2, 3) ──────────────────────────────────
+# ─── TOOL U1: PDF Master ──────────────────────────────────
 
 PII_PATTERNS = {
     "email": r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b',
@@ -618,7 +618,7 @@ async def pdf_rotate(request: Request):
 
 @app.post("/api/pdf/extract-text")
 async def pdf_extract_text(request: Request):
-    """Extract text from PDF (Patent #1 — semantic analysis of content)."""
+    """Extract text from PDF (semantic analysis of content)."""
     content, filename = await get_upload(request)
     log_usage("pdf-extract-text", len(content))
     reader = PdfReader(io.BytesIO(content))
@@ -629,7 +629,7 @@ async def pdf_extract_text(request: Request):
         pages_text.append({"page": i + 1, "text": txt[:2000]})
         full_text += txt + "\n"
 
-    # Patent #1: semantic document ordering hints
+    # semantic document ordering hints
     doc_type = "unknown"
     lower = full_text.lower()
     if "invoice" in lower or "total due" in lower:
@@ -652,7 +652,7 @@ async def pdf_extract_text(request: Request):
 
 @app.post("/api/pdf/detect-pii")
 async def pdf_detect_pii(request: Request):
-    """Patent #3: Privacy-Preserving Auto-Redaction — detect PII in PDF text."""
+    """Privacy-Preserving Auto-Redaction — detect PII in PDF text."""
     content, filename = await get_upload(request)
     log_usage("pdf-detect-pii", len(content))
     reader = PdfReader(io.BytesIO(content))
@@ -715,7 +715,7 @@ async def pdf_watermark(request: Request):
                              headers={"Content-Disposition": "attachment; filename=watermarked.pdf"})
 
 
-# ─── TOOL U2: Format Converter (Patent #4) ───────────────────────────────────
+# ─── TOOL U2: Format Converter ───────────────────────────────────
 
 FORMAT_SUGGESTIONS = {
     "email": {"format": "jpg", "quality": 70, "reason": "Compressed JPG for email attachment size limits"},
@@ -757,7 +757,7 @@ async def convert_image(request: Request):
 
 @app.post("/api/convert/suggest")
 async def convert_suggest(request: Request):
-    """Patent #4: Intent-based format suggestion."""
+    """Intent-based format suggestion."""
     body = await request.json()
     intent = body.get("intent", "").lower().strip()
     log_usage("convert-suggest", len(intent))
@@ -819,7 +819,7 @@ async def convert_data(request: Request):
     return {"source": source_fmt, "target": target_fmt, "result": result}
 
 
-# ─── TOOL U3: Document Scanner / OCR (Patents #5, 6) ─────────────────────────
+# ─── TOOL U3: Document Scanner / OCR ─────────────────────────
 
 DOCUMENT_TYPES = {
     "receipt": ["total", "subtotal", "tax", "gst", "paid", "change", "receipt"],
@@ -844,7 +844,7 @@ DOCUMENT_ACTIONS = {
 
 @app.post("/api/ocr/extract")
 async def ocr_extract(request: Request):
-    """Extract text from image using basic OCR. Patent #6: Document-Action Inference."""
+    """Extract text from image using basic OCR. Document-Action Inference."""
     content, filename = await get_upload(request)
     log_usage("ocr-extract", len(content))
 
@@ -859,7 +859,7 @@ async def ocr_extract(request: Request):
     except (ImportError, Exception):
         extracted_text = "[OCR stub — install tesseract-ocr for full extraction]"
 
-    # Patent #6: Detect document type and suggest action
+    # Detect document type and suggest action
     lower = extracted_text.lower()
     detected_type = "unknown"
     confidence = 0
@@ -884,7 +884,7 @@ async def ocr_extract(request: Request):
 
 @app.post("/api/ocr/detect-type")
 async def ocr_detect_type(request: Request):
-    """Patent #6: Detect document type from text and suggest actions."""
+    """Detect document type from text and suggest actions."""
     body = await request.json()
     txt = body.get("text", "")
     if not txt:
@@ -905,7 +905,7 @@ async def ocr_detect_type(request: Request):
     }
 
 
-# ─── TOOL U4: File Compressor (Patent #7) ────────────────────────────────────
+# ─── TOOL U4: File Compressor ────────────────────────────────────
 
 COMPRESSION_INTENTS = {
     "email": {"max_size_mb": 10, "quality": 60, "strategy": "aggressive"},
@@ -977,7 +977,7 @@ async def compress_preview(request: Request):
 
 @app.post("/api/compress/suggest")
 async def compress_suggest(request: Request):
-    """Patent #7: Intent-Based Compression suggestion."""
+    """Intent-Based Compression suggestion."""
     body = await request.json()
     intent = body.get("intent", "").lower().strip()
     log_usage("compress-suggest", len(intent))
@@ -1006,7 +1006,7 @@ async def compress_zip(request: Request):
                              headers={"Content-Disposition": "attachment; filename=archive.zip"})
 
 
-# ─── TOOL U5: File Comparison (Patent #8) ─────────────────────────────────────
+# ─── TOOL U5: File Comparison ─────────────────────────────────────
 
 RISK_KEYWORDS = {
     "high": ["shall", "must", "obligated", "liable", "penalty", "termination",
@@ -1018,7 +1018,7 @@ RISK_KEYWORDS = {
 
 @app.post("/api/compare/text")
 async def compare_text(request: Request):
-    """Compare two texts with diff. Patent #8: Semantic Change Risk Scoring."""
+    """Compare two texts with diff. Semantic Change Risk Scoring."""
     body = await request.json()
     text_a = body.get("text_a", "")
     text_b = body.get("text_b", "")
@@ -1030,7 +1030,7 @@ async def compare_text(request: Request):
     lines_b = text_b.splitlines(keepends=True)
     diff = list(difflib.unified_diff(lines_a, lines_b, fromfile="original", tofile="modified"))
 
-    # Patent #8: Semantic Change Risk Scoring
+    # Semantic Change Risk Scoring
     changes = []
     risk_total = 0
     change_count = 0
@@ -1098,7 +1098,7 @@ async def compare_json(request: Request):
     }
 
 
-# ─── TOOL U6: Clipboard Manager (Patents #9, 10, 11, 12) ────────────────────
+# ─── TOOL U6: Clipboard Manager ────────────────────
 
 SENSITIVE_PATTERNS = {
     "password": r'(?:password|passwd|pwd)\s*[=:]\s*\S+',
@@ -1110,7 +1110,7 @@ SENSITIVE_PATTERNS = {
 
 @app.post("/api/clipboard/save")
 async def clipboard_save(request: Request):
-    """Save content to clipboard history. Patent #12: Privacy Guardian scan."""
+    """Save content to clipboard history. Privacy Guardian scan."""
     body = await request.json()
     content = body.get("content", "")
     source_app = body.get("source_app", "unknown")
@@ -1118,13 +1118,13 @@ async def clipboard_save(request: Request):
         raise HTTPException(422, "content is required")
     log_usage("clipboard-save", len(content))
 
-    # Patent #12: Detect sensitive content
+    # Detect sensitive content
     warnings = []
     for ptype, pattern in SENSITIVE_PATTERNS.items():
         if re.search(pattern, content, re.I):
             warnings.append({"type": ptype, "warning": f"Sensitive data detected: {ptype}"})
 
-    # Detect content type for Patent #11
+    # Detect content type
     content_type = "text"
     if re.match(r'https?://', content):
         content_type = "url"
@@ -1135,7 +1135,7 @@ async def clipboard_save(request: Request):
     elif re.match(r'\+?\d[\d\s\-()]{7,}', content):
         content_type = "phone"
 
-    # Patent #11: Predictive actions
+    # Predictive actions
     actions = {
         "url": ["Open in browser", "Save bookmark", "Share link"],
         "email": ["Compose email", "Save contact"],
@@ -1203,7 +1203,7 @@ async def clipboard_pin(item_id: int):
 
 @app.post("/api/clipboard/transform")
 async def clipboard_transform(request: Request):
-    """Transform clipboard content. Patent #9: Cross-App Clipboard Orchestration."""
+    """Transform clipboard content. Cross-App Clipboard Orchestration."""
     body = await request.json()
     content = body.get("content", "")
     transform = body.get("transform", "").lower()
@@ -1233,7 +1233,7 @@ async def clipboard_transform(request: Request):
     elif transform == "url_decode":
         from urllib.parse import unquote
         result = unquote(content)
-    # Patent #9: Context-aware transforms for target app
+    # Context-aware transforms for target app
     elif target_app:
         if "excel" in target_app or "sheets" in target_app:
             result = content.replace(",", "\t")  # tab-separated for spreadsheets
@@ -1342,7 +1342,7 @@ async def qr_read(request: Request):
     return {"filename": filename, "qr_codes": decoded, "count": len(decoded)}
 
 
-# ─── TOOL U8: Text Transformer (Patent #13) ──────────────────────────────────
+# ─── TOOL U8: Text Transformer ──────────────────────────────────
 
 @app.post("/api/transform/case")
 async def transform_case(request: Request):
@@ -1492,7 +1492,7 @@ async def transform_text(request: Request):
 
 @app.post("/api/transform/detect-structure")
 async def transform_detect_structure(request: Request):
-    """Patent #13: Document Structure Inference — detect implied structure in plain text."""
+    """Document Structure Inference — detect implied structure in plain text."""
     body = await request.json()
     txt = body.get("text", "")
     if not txt:
@@ -1540,7 +1540,7 @@ async def transform_detect_structure(request: Request):
     return {"detected_structure": detected_type, "suggestions": suggestions, "line_count": len(lines)}
 
 
-# ─── TOOL U9: Ebook Creator (Patents #14, 15) ────────────────────────────────
+# ─── TOOL U9: Ebook Creator ────────────────────────────────
 
 STYLE_PROFILES = {
     "business_report": {"font": "Georgia", "size": 11, "heading_size": 16, "line_height": 1.5},
@@ -1552,7 +1552,7 @@ STYLE_PROFILES = {
 
 
 def detect_content_style(text_content: str) -> str:
-    """Patent #14: Adaptive Document Styling — detect content type."""
+    """Adaptive Document Styling — detect content type."""
     lower = text_content.lower()
     if any(kw in lower for kw in ["executive summary", "quarterly", "revenue", "stakeholder"]):
         return "business_report"
@@ -1567,7 +1567,7 @@ def detect_content_style(text_content: str) -> str:
 
 @app.post("/api/ebook/create")
 async def ebook_create(request: Request):
-    """Create EPUB ebook from text/Markdown. Patents #14, #15."""
+    """Create EPUB ebook from text/Markdown."""
     body = await request.json()
     title = body.get("title", "Untitled")
     author = body.get("author", "Unknown")
@@ -1579,7 +1579,7 @@ async def ebook_create(request: Request):
         raise HTTPException(422, "text or chapters required")
     log_usage("ebook-create", len(content_text) + sum(len(c.get("content", "")) for c in chapters))
 
-    # Patent #14: detect style
+    # detect style
     all_content = content_text + " ".join(c.get("content", "") for c in chapters)
     style_name = detect_content_style(all_content)
     style = STYLE_PROFILES[style_name]
@@ -1619,7 +1619,7 @@ async def ebook_create(request: Request):
         for i, ch in enumerate(chapters):
             ch_title = ch.get("title", f"Chapter {i + 1}")
             ch_content = ch.get("content", "")
-            # Patent #15: Convert Markdown preserving semantics
+            # Convert Markdown preserving semantics
             html_content = md_lib.markdown(ch_content, extensions=["tables", "fenced_code"])
             epub_ch = epub.EpubHtml(title=ch_title, file_name=f"chapter_{i+1}.xhtml", lang="en")
             epub_ch.content = f"<h1>{ch_title}</h1>{html_content}".encode()
@@ -1692,7 +1692,7 @@ async def ebook_import_from_ckwriter(request: Request):
     }
 
 
-# ─── TOOL U10: Image Tools (Patent #18) ──────────────────────────────────────
+# ─── TOOL U10: Image Tools ──────────────────────────────────────
 
 @app.post("/api/image/resize")
 async def image_resize(request: Request):
@@ -1792,7 +1792,7 @@ async def image_filter(request: Request):
 
 @app.post("/api/image/analyse")
 async def image_analyse(request: Request):
-    """Patent #18: Context-Aware Batch Processing — analyse image characteristics."""
+    """Context-Aware Batch Processing — analyse image characteristics."""
     content, filename = await get_upload(request)
     log_usage("image-analyse", len(content))
     img = Image.open(io.BytesIO(content))
@@ -1835,7 +1835,7 @@ async def image_analyse(request: Request):
     }
 
 
-# ─── TOOL U11: E-Signature (Patent #17) ──────────────────────────────────────
+# ─── TOOL U11: E-Signature ──────────────────────────────────────
 
 @app.post("/api/signature/save")
 async def signature_save(request: Request):
@@ -1875,7 +1875,7 @@ async def signature_list():
 
 @app.post("/api/signature/detect-fields")
 async def signature_detect_fields(request: Request):
-    """Patent #17: AI Signature Field Placement — detect where to sign in a PDF."""
+    """AI Signature Field Placement — detect where to sign in a PDF."""
     content, filename = await get_upload(request)
     log_usage("signature-detect-fields", len(content))
     reader = PdfReader(io.BytesIO(content))
@@ -1901,7 +1901,7 @@ async def signature_detect_fields(request: Request):
     }
 
 
-# ─── TOOL U12: Markdown Editor (Patent #16) ──────────────────────────────────
+# ─── TOOL U12: Markdown Editor ──────────────────────────────────
 
 @app.post("/api/markdown/preview")
 async def markdown_preview(request: Request):
@@ -1945,7 +1945,7 @@ th{{background:#f4f4f4;}}</style></head>
 
 @app.post("/api/markdown/export-docx")
 async def markdown_export_docx(request: Request):
-    """Patent #16: Semantic Markdown-to-Word Mapping — export as .docx with proper styles."""
+    """Semantic Markdown-to-Word Mapping — export as .docx with proper styles."""
     body = await request.json()
     md_text = body.get("text", "")
     title = body.get("title", "Document")
@@ -1961,7 +1961,7 @@ async def markdown_export_docx(request: Request):
         if not stripped:
             continue
 
-        # Patent #16: Semantic mapping — headings carry proper Word styles
+        # Semantic mapping — headings carry proper Word styles
         if stripped.startswith("# "):
             doc.add_heading(stripped[2:], level=1)
         elif stripped.startswith("## "):
@@ -2176,7 +2176,7 @@ async def json_to_csv(request: Request):
     return {"csv": output_csv.getvalue(), "records": len(flat_records), "columns": all_keys}
 
 
-# ─── LLM ROUTER (Patents #19-23) ─────────────────────────────────────────────
+# ─── LLM ROUTER ─────────────────────────────────────────────
 
 TASK_COMPLEXITY = {
     "summarise": "simple",
@@ -2202,12 +2202,12 @@ MODEL_COSTS = {
     "sonnet": {"cost_per_1k": 0.003, "quality": 0.95, "speed": "medium"},
 }
 
-_routing_cache = {}  # Patent #22: semantic response cache
+_routing_cache = {}  # semantic response cache
 
 
 @app.post("/api/llm/route")
 async def llm_route(request: Request):
-    """Patents #19-23: Multi-dimensional LLM routing with adaptive learning."""
+    """Multi-dimensional LLM routing with adaptive learning."""
     body = await request.json()
     task = body.get("task", "")
     task_type = body.get("task_type", "").lower()
@@ -2217,7 +2217,7 @@ async def llm_route(request: Request):
         raise HTTPException(422, "task is required")
     log_usage("llm-route", len(task))
 
-    # Patent #19: Multi-Dimensional Task Routing
+    # Multi-Dimensional Task Routing
     complexity = TASK_COMPLEXITY.get(task_type, "medium")
 
     # Override by criticality
@@ -2226,7 +2226,7 @@ async def llm_route(request: Request):
     elif criticality == "low" and complexity != "complex":
         complexity = "simple"
 
-    # Patent #20: Check routing history for adaptive improvement
+    # Check routing history for adaptive improvement
     db = SessionLocal()
     try:
         past = db.execute(text(
@@ -2239,7 +2239,7 @@ async def llm_route(request: Request):
     finally:
         db.close()
 
-    # Patent #23: Quality-Cost Pareto Optimisation
+    # Quality-Cost Pareto Optimisation
     if complexity == "simple":
         model = "ollama"
     elif complexity == "medium":
@@ -2251,13 +2251,13 @@ async def llm_route(request: Request):
     if learned_model and criticality != "critical":
         model = learned_model
 
-    # Patent #22: Check semantic cache
+    # Check semantic cache
     cache_key = hashlib.md5(f"{task_type}:{task[:100]}".encode()).hexdigest()
     cached = _routing_cache.get(cache_key)
 
     cost = MODEL_COSTS[model]
 
-    # Patent #21: Task Decomposition for complex tasks
+    # Task Decomposition for complex tasks
     sub_tasks = []
     if complexity == "complex":
         if len(task) > 500:
@@ -2296,7 +2296,7 @@ async def llm_route(request: Request):
 
 @app.get("/api/llm/stats")
 async def llm_stats():
-    """LLM routing statistics — Patent #20 adaptive learning data."""
+    """LLM routing statistics — adaptive learning data."""
     db = SessionLocal()
     try:
         total = db.execute(text("SELECT COUNT(*) FROM llm_routing_log")).scalar() or 0
