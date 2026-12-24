@@ -1,4 +1,6 @@
-# Swiss Army Knife
+# Swiss Army Knife — Almost Brilliant Open-Source Utility Suite
+
+> Free, open-source (MIT Licence) everyday text and utility tools packaged under **Almost Brilliant** by Almost Magic Tech Lab (AMTL).
 **Author:** Mani Padisetti
 **Organisation:** Almost Magic Tech Lab (AMTL)
 **Port:** 5014
