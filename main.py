@@ -38,21 +38,27 @@ from docx.shared import Pt, Inches, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from ebooklib import epub
 
-DB_URL = "postgresql://amtl:amtl@localhost:5433/swissarmy"
-engine = create_engine(DB_URL)
+_DATA_DIR = Path(os.environ.get("SWISSARMY_DATA_DIR", str(Path(__file__).resolve().parent / "data")))
+_DATA_DIR.mkdir(parents=True, exist_ok=True)
+DB_URL = os.environ.get("SWISSARMY_DB_URL", f"sqlite:///{_DATA_DIR / 'swissarmy.db'}")
+_connect_args = {"check_same_thread": False} if DB_URL.startswith("sqlite") else {}
+engine = create_engine(DB_URL, connect_args=_connect_args)
 SessionLocal = sessionmaker(bind=engine)
 Base = declarative_base()
 
 
 class ToolUsage(Base):
     __tablename__ = "tool_usage"
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     tool_name = Column(String(100))
     input_length = Column(Integer)
     used_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
-Base.metadata.create_all(engine)
+try:
+    Base.metadata.create_all(engine)
+except Exception:
+    pass
 
 
 def log_usage(tool_name: str, input_length: int):
@@ -69,8 +75,8 @@ def log_usage(tool_name: str, input_length: int):
 async def lifespan(app: FastAPI):
     yield
 
-app = FastAPI(title="Swiss Army Knife", version="2.0.0", lifespan=lifespan)
-app.mount("/swissarmy/static", StaticFiles(directory="/home/mani/swissarmy/static"), name="static")
+app = FastAPI(title="Swiss Army Knife — Almost Brilliant Open-Source Utility Suite", version="2.0.0", lifespan=lifespan)
+app.mount("/swissarmy/static", StaticFiles(directory=str((Path(__file__).resolve().parent / "static"))), name="static")
 
 
 @app.middleware("http")
@@ -84,6 +90,7 @@ async def strip_subpath(request: Request, call_next):
 
 # ─── Health ───
 
+@app.get("/healthz")
 @app.get("/health")
 async def health():
     db_ok = False
@@ -2406,7 +2413,7 @@ async def list_tools():
 
 @app.get("/", response_class=HTMLResponse)
 async def dashboard():
-    with open("/home/mani/swissarmy/dashboard.html", "r") as f:
+    with open(str(Path(__file__).resolve().parent / "dashboard.html"), "r") as f:
         return HTMLResponse(f.read())
 
 
