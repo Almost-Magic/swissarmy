@@ -1,0 +1,6 @@
+{
+  "service": "swissarmy",
+  "host": "vps",
+  "port": 6304,
+  "registry": "https://ports.almostmagic.io"
+}
